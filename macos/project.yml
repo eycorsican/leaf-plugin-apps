@@ -1,0 +1,42 @@
+# xcodegen spec for the macOS plugin lab; build.sh generates the project and
+# builds it. The Rust side, libleaf.a and leaf.h, comes from build.sh too.
+name: LeafPluginLab
+options:
+  bundleIdPrefix: dev.leaf
+  deploymentTarget:
+    macOS: "13.0"
+targets:
+  LeafPluginLab:
+    type: application
+    platform: macOS
+    sources:
+      - LeafPluginLab
+    info:
+      path: LeafPluginLab/Info.plist
+      properties:
+        CFBundleDisplayName: Leaf Plugin Lab
+        # The dev server's certificate is self-signed, and ATS refuses one for
+        # anything but localhost before the app's own trust handling is asked.
+        # A development tool, talking to a development server.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.leaf.pluginlab
+        PRODUCT_NAME: LeafPluginLab
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        SWIFT_OBJC_BRIDGING_HEADER: LeafPluginLab/Bridging.h
+        HEADER_SEARCH_PATHS: $(PROJECT_DIR)/build/include
+        LIBRARY_SEARCH_PATHS: $(PROJECT_DIR)/build/lib
+        OTHER_LDFLAGS: -lleaf -framework Security -framework CoreFoundation -lresolv -liconv
+        # Downloaded plugins are loaded with dlopen. The app is not sandboxed
+        # and has no hardened runtime, so library validation does not refuse
+        # them; a development tool, signed to run locally.
+        ENABLE_HARDENED_RUNTIME: NO
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        DEAD_CODE_STRIPPING: YES

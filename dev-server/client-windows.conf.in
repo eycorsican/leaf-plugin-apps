@@ -1,0 +1,55 @@
+# The Windows lab's conf: the macOS one (client.conf.in), plugin for plugin
+# and proxy for proxy, with leaf on the nf inbound. The NetFilter SDK driver
+# hands leaf this machine's TCP connections and UDP datagrams, and FakeDNS
+# answers every name. The plugins are x64 DLLs, like the lab (the SDK has no
+# ARM64 nfapi.dll). The Go bundle cannot be linked into an MSVC build, so its
+# builtin= names each come with a url, which the lab falls back to: what is
+# "builtin" on the Mac is downloaded here too. SOCKS5 in C is linked in.
+#
+# Edit it in the app as you like. The app replaces {LOG_FILE} with a file it
+# shows in its log view, and {NFAPI} with the nfapi.dll beside it.
+
+[General]
+loglevel = debug
+logoutput = {LOG_FILE}
+socks-interface = 127.0.0.1
+socks-port = 1086
+nf = {NF_DRIVER}, {NFAPI}
+always-fake-ip = *
+
+[Plugin]
+# Downloaded from the dev server.
+ss = {{ss}}
+trojan = {{trojan}}
+anytls-dl = {{anytls}}
+shadowtls-dl = {{shadowtls}}
+# The Go bundle's, where the app has it; this one does not, so the url.
+trojan-builtin = builtin=trojan-go, {{trojan}}
+anytls = builtin=anytls, {{anytls}}
+shadowtls = builtin=shadowtls, {{shadowtls}}
+tls-go = builtin=tls-go, {{tls-go}}
+# Linked into the app, written in C: a SOCKS5 client.
+socks5-c = builtin=socks5-c
+
+[Proxy]
+SS = plugin, SERVER, 8388, plugin=ss, args=aes-128-gcm;dev-password
+Trojan = plugin, SERVER, 8389, plugin=trojan, args=dev-password
+TrojanBuiltin = plugin, SERVER, 8389, plugin=trojan-builtin, args=dev-password
+Socks5C = plugin, SERVER, 8390, plugin=socks5-c, args=lab:dev-password
+AnyTLS = plugin, SERVER, 8391, plugin=anytls, args-b64={{anytls-args}}
+ShadowTLSLayer = plugin, plugin=shadowtls, args-b64={{shadowtls-args}}
+ShadowTLSSS = ss, SERVER, 8392, encrypt-method=aes-128-gcm, password=dev-password
+TLSGoLayer = plugin, plugin=tls-go, args-b64={{tls-go-args}}
+TLSGoTrojan = plugin, SERVER, 8394, plugin=trojan-builtin, args=dev-password
+AnyTLSDL = plugin, SERVER, 8391, plugin=anytls-dl, args-b64={{anytls-args}}
+ShadowTLSDLLayer = plugin, plugin=shadowtls-dl, args-b64={{shadowtls-args}}
+ShadowTLSDLSS = ss, SERVER, 8392, encrypt-method=aes-128-gcm, password=dev-password
+
+[Proxy Group]
+ShadowTLS = chain, ShadowTLSLayer, ShadowTLSSS
+TrojanTLS = chain, TLSGoLayer, TLSGoTrojan
+ShadowTLSDL = chain, ShadowTLSDLLayer, ShadowTLSDLSS
+
+[Rule]
+# Change FINAL to another proxy or group to try its plugin.
+FINAL, SS

@@ -1,0 +1,54 @@
+{
+  "log": {
+    "level": "info",
+    "output": "console"
+  },
+  "inbounds": [
+    {
+      "tag": "ss-in",
+      "protocol": "shadowsocks",
+      "address": "0.0.0.0",
+      "port": 8388,
+      "settings": {
+        "method": "aes-128-gcm",
+        "password": "dev-password"
+      }
+    },
+    {
+      "tag": "trojan-chain-in",
+      "protocol": "chain",
+      "address": "0.0.0.0",
+      "port": 8389,
+      "settings": {
+        "actors": [
+          "trojan-in"
+        ]
+      }
+    },
+    {
+      "tag": "trojan-in",
+      "protocol": "trojan",
+      "settings": {
+        "passwords": [
+          "dev-password"
+        ]
+      }
+    },
+    {
+      "tag": "socks-in",
+      "protocol": "socks",
+      "address": "0.0.0.0",
+      "port": 8390,
+      "settings": {
+        "username": "lab",
+        "password": "dev-password"
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "direct",
+      "protocol": "direct"
+    }
+  ]
+}

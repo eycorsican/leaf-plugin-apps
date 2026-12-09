@@ -1,0 +1,40 @@
+# The Android and iOS labs' conf. Neither loads a plugin it downloads (an app
+# on Google Play may not, and iOS runs no code that is not in the signed app),
+# so every plugin here is one linked into the app,
+# named by builtin= and with no url: the Go bundle's four, and SOCKS5 in C.
+# SS is leaf's own shadowsocks outbound, which no plugin is involved in.
+#
+# Edit it in the app as you like. {LOG_FILE} is replaced by the app with a file
+# it shows in its log view.
+
+[General]
+loglevel = debug
+logoutput = {LOG_FILE}
+socks-interface = 127.0.0.1
+socks-port = 1086
+
+[Plugin]
+trojan-go = builtin=trojan-go
+socks5-c = builtin=socks5-c
+anytls = builtin=anytls
+shadowtls = builtin=shadowtls
+tls-go = builtin=tls-go
+
+[Proxy]
+SS = ss, SERVER, 8388, encrypt-method=aes-128-gcm, password=dev-password
+Trojan = plugin, SERVER, 8389, plugin=trojan-go, args=dev-password
+Socks5C = plugin, SERVER, 8390, plugin=socks5-c, args=lab:dev-password
+AnyTLS = plugin, SERVER, 8391, plugin=anytls, args-b64={{anytls-args}}
+# ShadowTLS and TLS are transports: each sits first in a chain below.
+ShadowTLSLayer = plugin, plugin=shadowtls, args-b64={{shadowtls-args}}
+ShadowTLSSS = ss, SERVER, 8392, encrypt-method=aes-128-gcm, password=dev-password
+TLSGoLayer = plugin, plugin=tls-go, args-b64={{tls-go-args}}
+TLSGoTrojan = plugin, SERVER, 8394, plugin=trojan-go, args=dev-password
+
+[Proxy Group]
+ShadowTLS = chain, ShadowTLSLayer, ShadowTLSSS
+TrojanTLS = chain, TLSGoLayer, TLSGoTrojan
+
+[Rule]
+# Change FINAL to another proxy or group to try its plugin.
+FINAL, SS

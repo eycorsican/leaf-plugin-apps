@@ -1,0 +1,43 @@
+# The Windows plugin lab. Not a member of the root workspace: its GUI
+# dependencies have no business in the rest of the build. build.sh builds it
+# for x86_64-pc-windows-msvc, the only architecture the NetFilter SDK ships
+# nfapi.dll for (an ARM64 machine runs it under emulation).
+[package]
+name = "leaf-plugin-lab"
+version = "0.1.0"
+edition = "2021"
+publish = false
+build = "build.rs"
+
+[[bin]]
+name = "LeafPluginLab"
+path = "src/main.rs"
+
+[workspace]
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# leaf with the nf inbound, plugin downloads and, for development only,
+# plugin-fetch-insecure (PLUGIN_FETCH_INSECURE=1 turns off certificate checks
+# for plugin downloads). The Go bundle is not linked in: Go builds its
+# libraries with a GNU toolchain, which an MSVC target cannot link, so the Go
+# plugins are downloaded as DLLs instead. socks5-c is compiled by build.rs.
+[dependencies.leaf]
+path = "../../leaf"
+default-features = false
+features = [
+  "default-aws-lc",
+  "inbound-nf",
+  "rule-process-name",
+  "plugin-fetch-insecure",
+]
+
+[build-dependencies]
+cc = "1.2"
+
+[profile.release]
+opt-level = 3
+panic = "abort"
